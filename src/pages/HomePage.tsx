@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Bell, Search, Zap } from 'lucide-react';
-import { getProductsByCategory } from '../data/products';
-import { categories } from '../data/categories';
+import { getProducts, getCategories } from '../api/client';
+import type { Product, Category } from '../api/types';
 import ProductCard from '../components/ProductCard';
 import SkeletonLoader from '../components/SkeletonLoader';
 import './HomePage.css';
@@ -11,14 +11,27 @@ export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [loading, setLoading] = useState(true);
   const [flashTimeLeft, setFlashTimeLeft] = useState(3 * 3600 + 47 * 60 + 23);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
 
-  const filteredProducts = getProductsByCategory(activeCategory);
-
-  // Fake loading for realism
   useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 800);
-    return () => clearTimeout(timer);
+    Promise.all([getCategories(), getProducts()])
+      .then(([cats, prods]) => {
+        setCategories(cats);
+        setProducts(prods);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (activeCategory === 'all') return;
+    setLoading(true);
+    getProducts(activeCategory)
+      .then(setProducts)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [activeCategory]);
 
   // Flash sale countdown
   useEffect(() => {
@@ -31,13 +44,6 @@ export default function HomePage() {
   const hours = Math.floor(flashTimeLeft / 3600);
   const minutes = Math.floor((flashTimeLeft % 3600) / 60);
   const seconds = flashTimeLeft % 60;
-
-  // Re-trigger loading when category changes
-  useEffect(() => {
-    setLoading(true);
-    const timer = setTimeout(() => setLoading(false), 400);
-    return () => clearTimeout(timer);
-  }, [activeCategory]);
 
   return (
     <div className="page">
@@ -53,7 +59,7 @@ export default function HomePage() {
             <span className="home-logo-dopa">Dopa</span>
             <span className="home-logo-mart">Mart</span>
           </h1>
-          <p className="home-subtitle">Feel the rush ⚡</p>
+          <p className="home-subtitle">Feel the rush</p>
         </div>
         <motion.button className="home-bell" whileTap={{ scale: 0.9 }}>
           <Bell size={22} />
@@ -147,9 +153,9 @@ export default function HomePage() {
       {/* Section Title */}
       <div className="home-section-header">
         <h2 className="home-section-title">
-          {activeCategory === 'all' ? 'Trending Now 🔥' : categories.find(c => c.id === activeCategory)?.name}
+          {activeCategory === 'all' ? 'Trending Now' : categories.find(c => c.id === activeCategory)?.name}
         </h2>
-        <span className="home-section-count">{filteredProducts.length} items</span>
+        <span className="home-section-count">{products.length} items</span>
       </div>
 
       {/* Product Grid */}
@@ -157,7 +163,7 @@ export default function HomePage() {
         <SkeletonLoader count={4} />
       ) : (
         <div className="product-grid">
-          {filteredProducts.map((product, index) => (
+          {products.map((product, index) => (
             <ProductCard key={product.id} product={product} index={index} />
           ))}
         </div>

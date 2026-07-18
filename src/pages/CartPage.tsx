@@ -97,7 +97,7 @@ export default function CartPage() {
       <div className="cart-items">
         <AnimatePresence>
           {items.map((item, index) => (
-            <CartItemComp key={item.product.id} item={item} index={index} />
+            <CartItemComp key={item.id} item={item} index={index} />
           ))}
         </AnimatePresence>
       </div>

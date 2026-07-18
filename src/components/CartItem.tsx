@@ -11,7 +11,7 @@ interface CartItemProps {
 
 export default function CartItem({ item, index }: CartItemProps) {
   const { updateQuantity, removeFromCart } = useCart();
-  const { product, quantity, selectedColor, selectedSize } = item;
+  const { id, quantity, selected_color, selected_size, name, brand, price, emoji, gradient } = item;
 
   return (
     <motion.div
@@ -28,22 +28,22 @@ export default function CartItem({ item, index }: CartItemProps) {
       layout
     >
       {/* Product image */}
-      <div className="cart-item-image" style={{ background: product.gradient }}>
-        <span className="cart-item-emoji">{product.emoji}</span>
+      <div className="cart-item-image" style={{ background: gradient }}>
+        <span className="cart-item-emoji">{emoji}</span>
       </div>
 
       {/* Info */}
       <div className="cart-item-info">
-        <p className="cart-item-brand">{product.brand}</p>
-        <h4 className="cart-item-name">{product.name}</h4>
+        <p className="cart-item-brand">{brand}</p>
+        <h4 className="cart-item-name">{name}</h4>
         <p className="cart-item-meta">
-          {selectedColor}{selectedSize ? ` · ${selectedSize}` : ''}
+          {selected_color}{selected_size ? ` · ${selected_size}` : ''}
         </p>
         <div className="cart-item-bottom">
           <div className="cart-item-pricing">
-            <span className="cart-item-price">₹{product.price * quantity}</span>
+            <span className="cart-item-price">${price * quantity}</span>
             {quantity > 1 && (
-              <span className="cart-item-unit">₹{product.price} each</span>
+              <span className="cart-item-unit">${price} each</span>
             )}
           </div>
 
@@ -53,8 +53,8 @@ export default function CartItem({ item, index }: CartItemProps) {
               className="stepper-btn"
               whileTap={{ scale: 0.85 }}
               onClick={() => {
-                if (quantity === 1) removeFromCart(product.id);
-                else updateQuantity(product.id, quantity - 1);
+                if (quantity === 1) removeFromCart(id);
+                else updateQuantity(id, quantity - 1);
               }}
             >
               {quantity === 1 ? <Trash2 size={14} /> : <Minus size={14} />}
@@ -71,7 +71,7 @@ export default function CartItem({ item, index }: CartItemProps) {
             <motion.button
               className="stepper-btn"
               whileTap={{ scale: 0.85 }}
-              onClick={() => updateQuantity(product.id, quantity + 1)}
+              onClick={() => updateQuantity(id, quantity + 1)}
             >
               <Plus size={14} />
             </motion.button>

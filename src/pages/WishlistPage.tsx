@@ -1,15 +1,22 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, HeartCrack } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import { useWishlist } from '../store/WishlistContext';
-import { products } from '../data/products';
+import { getProducts } from '../api/client';
+import type { Product } from '../api/types';
 
 export default function WishlistPage() {
   const navigate = useNavigate();
-  const { wishlistIds } = useWishlist();
+  const { wishlistIds, loading: wishlistLoading } = useWishlist();
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
 
-  const wishlistedProducts = products.filter(p => wishlistIds.includes(p.id));
+  useEffect(() => {
+    getProducts().then(setAllProducts).catch(console.error);
+  }, []);
+
+  const wishlistedProducts = allProducts.filter(p => wishlistIds.includes(p.id));
 
   return (
     <div className="page page-no-nav" style={{ paddingBottom: '100px' }}>
@@ -23,11 +30,15 @@ export default function WishlistPage() {
           <ArrowLeft size={20} />
         </motion.button>
         <h1 style={{ marginLeft: '16px', fontSize: '18px', fontWeight: 'bold' }}>Wishlist</h1>
-        <div style={{ width: 42 }}></div> {/* Spacer for centering */}
+        <div style={{ width: 42 }}></div>
       </div>
 
-      {wishlistedProducts.length === 0 ? (
-        <motion.div 
+      {wishlistLoading ? (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>
+          <p>Loading...</p>
+        </div>
+      ) : wishlistedProducts.length === 0 ? (
+        <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '60vh', textAlign: 'center', color: 'var(--color-text-tertiary)' }}

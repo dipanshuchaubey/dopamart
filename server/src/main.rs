@@ -1,0 +1,74 @@
+use axum::{routing::get, routing::post, routing::delete, Router};
+use tower_http::cors::{Any, CorsLayer};
+
+mod db;
+mod models;
+mod routes;
+mod state;
+
+use db::create_pool;
+use state::AppState;
+
+#[tokio::main]
+async fn main() {
+    dotenvy::dotenv().ok();
+
+    let database_url = std::env::var("DATABASE_URL")
+        .expect("DATABASE_URL must be set in .env");
+
+    let pool = create_pool(&database_url).await;
+
+    run_migrations(&pool).await;
+
+    let state = AppState { pool };
+
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods(Any)
+        .allow_headers(Any);
+
+    let app = Router::new()
+        .route("/api/categories", get(routes::products::get_categories))
+        .route("/api/products", get(routes::products::get_products))
+        .route("/api/products/search", get(routes::products::search_products))
+        .route("/api/products/{id}", get(routes::products::get_product))
+        .route("/api/products/category/{category_id}", get(routes::products::get_products_by_category))
+        .route("/api/cart", get(routes::cart::get_cart_items))
+        .route("/api/cart", post(routes::cart::add_to_cart))
+        .route("/api/cart/{id}", axum::routing::patch(routes::cart::update_quantity))
+        .route("/api/cart/{id}", delete(routes::cart::remove_from_cart))
+        .route("/api/cart/apply-coupon", post(routes::cart::apply_coupon))
+        .route("/api/cart/clear", delete(routes::cart::clear_cart))
+        .route("/api/wishlist", get(routes::wishlist::get_wishlist))
+        .route("/api/wishlist/{product_id}", post(routes::wishlist::toggle_wishlist))
+        .route("/api/orders", get(routes::orders::get_orders))
+        .route("/api/orders", post(routes::orders::place_order))
+        .layer(cors)
+        .with_state(state);
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:3001")
+        .await
+        .expect("Failed to bind to port 3001");
+
+    println!("DopaMart server running on http://127.0.0.1:3001");
+
+    axum::serve(listener, app)
+        .await
+        .expect("Server failed");
+}
+
+async fn run_migrations(pool: &sqlx::PgPool) {
+    let migration_001 = include_str!("../migrations/001_create_tables.sql");
+    let migration_002 = include_str!("../migrations/002_seed_data.sql");
+
+    for sql in [migration_001, migration_002] {
+        for statement in sql.split(';') {
+            let stmt = statement.trim();
+            if !stmt.is_empty() {
+                if let Err(e) = sqlx::query(stmt).execute(pool).await {
+                    eprintln!("Migration error (non-fatal): {}", e);
+                }
+            }
+        }
+    }
+}

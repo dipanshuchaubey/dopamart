@@ -2,17 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Package, ArrowRight } from 'lucide-react';
-import { useCart } from '../store/CartContext';
+import { useOrders } from '../store/OrderContext';
 import './OrderSuccessPage.css';
-
-function generateOrderId() {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  let result = 'DPM-';
-  for (let i = 0; i < 5; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
-}
 
 function getDeliveryDate() {
   const date = new Date();
@@ -26,17 +17,13 @@ function getDeliveryDate() {
 
 export default function OrderSuccessPage() {
   const navigate = useNavigate();
-  const { items, total, clearCart } = useCart();
-  const [orderId] = useState(generateOrderId);
+  const { orders } = useOrders();
   const [deliveryDate] = useState(getDeliveryDate);
   const [showConfetti, setShowConfetti] = useState(true);
 
-  // Store items before clearing cart
-  const [orderItems] = useState(items);
-  const [orderTotal] = useState(total);
+  const latestOrder = orders.length > 0 ? orders[0] : null;
 
   useEffect(() => {
-    clearCart();
     const timer = setTimeout(() => setShowConfetti(false), 4000);
     return () => clearTimeout(timer);
   }, []);
@@ -134,7 +121,7 @@ export default function OrderSuccessPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 1.5, type: 'spring', stiffness: 200, damping: 20 }}
       >
-        Order Placed! 🎉
+        Order Placed!
       </motion.h1>
 
       <motion.p
@@ -147,28 +134,30 @@ export default function OrderSuccessPage() {
       </motion.p>
 
       {/* Order Info Card */}
-      <motion.div
-        className="success-order-card"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.9, type: 'spring', stiffness: 200, damping: 20 }}
-      >
-        <div className="success-order-row">
-          <span className="success-order-label">Order ID</span>
-          <span className="success-order-value success-order-id">{orderId}</span>
-        </div>
-        <div className="success-order-row">
-          <span className="success-order-label">Total Amount</span>
-          <span className="success-order-value">₹{orderTotal.toLocaleString()}</span>
-        </div>
-        <div className="success-order-row">
-          <span className="success-order-label">Estimated Delivery</span>
-          <span className="success-order-value">{deliveryDate}</span>
-        </div>
-      </motion.div>
+      {latestOrder && (
+        <motion.div
+          className="success-order-card"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.9, type: 'spring', stiffness: 200, damping: 20 }}
+        >
+          <div className="success-order-row">
+            <span className="success-order-label">Order ID</span>
+            <span className="success-order-value success-order-id">{latestOrder.order_code}</span>
+          </div>
+          <div className="success-order-row">
+            <span className="success-order-label">Total Amount</span>
+            <span className="success-order-value">${latestOrder.total.toLocaleString()}</span>
+          </div>
+          <div className="success-order-row">
+            <span className="success-order-label">Estimated Delivery</span>
+            <span className="success-order-value">{deliveryDate}</span>
+          </div>
+        </motion.div>
+      )}
 
       {/* Items preview */}
-      {orderItems.length > 0 && (
+      {latestOrder && latestOrder.items.length > 0 && (
         <motion.div
           className="success-items"
           initial={{ opacity: 0, y: 15 }}
@@ -180,11 +169,10 @@ export default function OrderSuccessPage() {
             Your Items
           </h3>
           <div className="success-items-grid">
-            {orderItems.map((item, i) => (
+            {latestOrder.items.map((item, i) => (
               <motion.div
-                key={item.product.id}
+                key={item.product_id}
                 className="success-item-bubble"
-                style={{ background: item.product.gradient }}
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{
@@ -194,9 +182,9 @@ export default function OrderSuccessPage() {
                   delay: 2.3 + i * 0.1,
                 }}
               >
-                <span className="success-item-emoji">{item.product.emoji}</span>
+                <span className="success-item-emoji">{item.emoji}</span>
                 {item.quantity > 1 && (
-                  <span className="success-item-qty">×{item.quantity}</span>
+                  <span className="success-item-qty">x{item.quantity}</span>
                 )}
               </motion.div>
             ))}
@@ -224,7 +212,7 @@ export default function OrderSuccessPage() {
         animate={{ opacity: 1 }}
         transition={{ delay: 3 }}
       >
-        Feels good, doesn't it? 😌✨
+        Feels good, doesn't it?
       </motion.p>
     </div>
   );

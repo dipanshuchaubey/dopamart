@@ -14,7 +14,7 @@ const paymentMethods = [
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, subtotal, savings, couponDiscount, total, clearCart } = useCart();
+  const { items, subtotal, savings, couponDiscount, total } = useCart();
   const { addOrder } = useOrders();
   const [selectedPayment, setSelectedPayment] = useState('visa');
   const [processing, setProcessing] = useState(false);
@@ -24,16 +24,15 @@ export default function CheckoutPage() {
     return null;
   }
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     setProcessing(true);
-    setTimeout(() => {
-      addOrder({
-        total: total,
-        items: [...items]
-      });
-      clearCart();
+    try {
+      await addOrder([...items], total);
       navigate('/order-success');
-    }, 1500);
+    } catch (e) {
+      console.error("Failed to place order", e);
+      setProcessing(false);
+    }
   };
 
   return (
@@ -162,15 +161,15 @@ export default function CheckoutPage() {
         {/* Mini item list */}
         <div className="checkout-items-mini">
           {items.map(item => (
-            <div key={item.product.id} className="checkout-mini-item">
-              <div className="checkout-mini-image" style={{ background: item.product.gradient }}>
-                <span>{item.product.emoji}</span>
+            <div key={item.id} className="checkout-mini-item">
+              <div className="checkout-mini-image" style={{ background: item.gradient }}>
+                <span>{item.emoji}</span>
               </div>
               <div className="checkout-mini-info">
-                <p className="checkout-mini-name">{item.product.name}</p>
+                <p className="checkout-mini-name">{item.name}</p>
                 <p className="checkout-mini-qty">Qty: {item.quantity}</p>
               </div>
-              <span className="checkout-mini-price">₹{item.product.price * item.quantity}</span>
+              <span className="checkout-mini-price">${item.price * item.quantity}</span>
             </div>
           ))}
         </div>

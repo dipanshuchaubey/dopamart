@@ -1,165 +1,109 @@
 import {
   createContext,
   useContext,
-  useReducer,
+  useState,
   useEffect,
+  useCallback,
   type ReactNode
 } from "react"
-import type { Product } from "../data/products"
+import * as api from "../api/client"
+import type { CartItem as ApiCartItem } from "../api/types"
 
-/* ── Types ── */
-export interface CartItem {
-  product: Product
-  quantity: number
-  selectedColor: string
-  selectedSize: string
-}
+export type CartItem = ApiCartItem
 
-interface CartState {
+interface CartContextValue {
   items: CartItem[]
   couponApplied: boolean
-}
-
-type CartAction =
-  | { type: "ADD_TO_CART"; product: Product; color: string; size: string }
-  | { type: "REMOVE_FROM_CART"; productId: string }
-  | { type: "UPDATE_QUANTITY"; productId: string; quantity: number }
-  | { type: "APPLY_COUPON" }
-  | { type: "CLEAR_CART" }
-  | { type: "LOAD_CART"; state: CartState }
-
-interface CartContextValue extends CartState {
-  addToCart: (product: Product, color: string, size: string) => void
-  removeFromCart: (productId: string) => void
-  updateQuantity: (productId: string, quantity: number) => void
-  applyCoupon: () => void
-  clearCart: () => void
+  addToCart: (productId: string, color: string, size: string) => Promise<void>
+  removeFromCart: (itemId: string) => Promise<void>
+  updateQuantity: (itemId: string, quantity: number) => Promise<void>
+  applyCoupon: () => Promise<void>
+  clearCart: () => Promise<void>
   totalItems: number
   subtotal: number
   savings: number
   couponDiscount: number
   total: number
+  loading: boolean
 }
 
-/* ── Reducer ── */
-function cartReducer(state: CartState, action: CartAction): CartState {
-  switch (action.type) {
-    case "ADD_TO_CART": {
-      const existingIndex = state.items.findIndex(
-        item => item.product.id === action.product.id
-      )
-      if (existingIndex >= 0) {
-        const newItems = [...state.items]
-        newItems[existingIndex] = {
-          ...newItems[existingIndex],
-          quantity: newItems[existingIndex].quantity + 1
-        }
-        return { ...state, items: newItems }
-      }
-      return {
-        ...state,
-        items: [
-          ...state.items,
-          {
-            product: action.product,
-            quantity: 1,
-            selectedColor: action.color,
-            selectedSize: action.size
-          }
-        ]
-      }
-    }
-
-    case "REMOVE_FROM_CART":
-      return {
-        ...state,
-        items: state.items.filter(item => item.product.id !== action.productId)
-      }
-
-    case "UPDATE_QUANTITY": {
-      if (action.quantity <= 0) {
-        return {
-          ...state,
-          items: state.items.filter(
-            item => item.product.id !== action.productId
-          )
-        }
-      }
-      return {
-        ...state,
-        items: state.items.map(item =>
-          item.product.id === action.productId
-            ? { ...item, quantity: action.quantity }
-            : item
-        )
-      }
-    }
-
-    case "APPLY_COUPON":
-      return { ...state, couponApplied: true }
-
-    case "CLEAR_CART":
-      return { items: [], couponApplied: false }
-
-    case "LOAD_CART":
-      return action.state
-
-    default:
-      return state
-  }
-}
-
-/* ── Context ── */
 const CartContext = createContext<CartContextValue | null>(null)
 
-const STORAGE_KEY = "dopamart-cart"
-
-function loadCart(): CartState {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored) return JSON.parse(stored)
-  } catch {
-    /* ignore */
-  }
-  return { items: [], couponApplied: false }
-}
-
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(cartReducer, null, loadCart)
+  const [items, setItems] = useState<CartItem[]>([])
+  const [couponApplied, setCouponApplied] = useState(false)
+  const [loading, setLoading] = useState(true)
 
-  // Persist to localStorage
+  const refreshCart = useCallback(async () => {
+    try {
+      const data = await api.getCartItems()
+      setItems(data)
+      if (data.length > 0) {
+        setCouponApplied(data[0]?.coupon_applied ?? false)
+      } else {
+        setCouponApplied(false)
+      }
+    } catch (e) {
+      console.error("Failed to load cart", e)
+    }
+  }, [])
+
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-  }, [state])
+    refreshCart().finally(() => setLoading(false))
+  }, [refreshCart])
 
-  const totalItems = state.items.reduce((sum, item) => sum + item.quantity, 0)
-  const subtotal = state.items.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
+  const addToCart = async (productId: string, color: string, size: string) => {
+    await api.addToCart(productId, color, size)
+    await refreshCart()
+  }
+
+  const removeFromCart = async (itemId: string) => {
+    await api.removeFromCart(itemId)
+    await refreshCart()
+  }
+
+  const updateQuantity = async (itemId: string, quantity: number) => {
+    await api.updateCartItemQuantity(itemId, quantity)
+    await refreshCart()
+  }
+
+  const applyCoupon = async () => {
+    await api.applyCoupon()
+    await refreshCart()
+  }
+
+  const clearCart = async () => {
+    await api.clearCart()
+    await refreshCart()
+  }
+
+  const totalItems = items.reduce((sum, item) => sum + item.quantity, 0)
+  const subtotal = items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
     0
   )
-  const savings = state.items.reduce(
+  const savings = items.reduce(
     (sum, item) =>
-      sum + (item.product.originalPrice - item.product.price) * item.quantity,
+      sum + (item.original_price - item.price) * item.quantity,
     0
   )
-  const couponDiscount = state.couponApplied ? Math.round(subtotal * 0.1) : 0
+  const couponDiscount = couponApplied ? Math.round(subtotal * 0.1) : 0
   const total = subtotal - couponDiscount
 
   const value: CartContextValue = {
-    ...state,
-    addToCart: (product, color, size) =>
-      dispatch({ type: "ADD_TO_CART", product, color, size }),
-    removeFromCart: productId =>
-      dispatch({ type: "REMOVE_FROM_CART", productId }),
-    updateQuantity: (productId, quantity) =>
-      dispatch({ type: "UPDATE_QUANTITY", productId, quantity }),
-    applyCoupon: () => dispatch({ type: "APPLY_COUPON" }),
-    clearCart: () => dispatch({ type: "CLEAR_CART" }),
+    items,
+    couponApplied,
+    addToCart,
+    removeFromCart,
+    updateQuantity,
+    applyCoupon,
+    clearCart,
     totalItems,
     subtotal,
     savings,
     couponDiscount,
-    total
+    total,
+    loading
   }
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

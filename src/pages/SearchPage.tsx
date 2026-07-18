@@ -1,20 +1,36 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
-import { products } from '../data/products';
+import { searchProducts } from '../api/client';
+import type { Product } from '../api/types';
 import ProductCard from '../components/ProductCard';
 import './SearchPage.css';
 
 export default function SearchPage() {
   const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  const filtered = query.trim()
-    ? products.filter(p =>
-        p.name.toLowerCase().includes(query.toLowerCase()) ||
-        p.brand.toLowerCase().includes(query.toLowerCase()) ||
-        p.category.toLowerCase().includes(query.toLowerCase())
-      )
-    : [];
+  const doSearch = useCallback(async (q: string) => {
+    if (!q.trim()) {
+      setResults([]);
+      return;
+    }
+    setLoading(true);
+    try {
+      const data = await searchProducts(q);
+      setResults(data);
+    } catch (e) {
+      console.error('Search failed', e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => doSearch(query), 300);
+    return () => clearTimeout(timer);
+  }, [query, doSearch]);
 
   return (
     <div className="page">
@@ -78,7 +94,11 @@ export default function SearchPage() {
             ))}
           </div>
         </motion.div>
-      ) : filtered.length === 0 ? (
+      ) : loading ? (
+        <div className="search-results">
+          <p className="search-results-count">Searching...</p>
+        </div>
+      ) : results.length === 0 ? (
         <motion.div
           className="search-empty"
           initial={{ opacity: 0 }}
@@ -89,9 +109,9 @@ export default function SearchPage() {
         </motion.div>
       ) : (
         <div className="search-results">
-          <p className="search-results-count">{filtered.length} result{filtered.length !== 1 ? 's' : ''}</p>
+          <p className="search-results-count">{results.length} result{results.length !== 1 ? 's' : ''}</p>
           <div className="product-grid">
-            {filtered.map((product, index) => (
+            {results.map((product, index) => (
               <ProductCard key={product.id} product={product} index={index} />
             ))}
           </div>

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Heart } from 'lucide-react';
-import type { Product } from '../data/products';
+import type { Product } from '../api/types';
 import { useWishlist } from '../store/WishlistContext';
 import './ProductCard.css';
 
@@ -13,7 +13,7 @@ interface ProductCardProps {
 export default function ProductCard({ product, index }: ProductCardProps) {
   const navigate = useNavigate();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  
+
   const isLiked = isInWishlist(product.id);
 
   return (
@@ -60,14 +60,14 @@ export default function ProductCard({ product, index }: ProductCardProps) {
         <p className="product-card-brand">{product.brand}</p>
         <h3 className="product-card-name">{product.name}</h3>
         <div className="product-card-pricing">
-          <span className="product-card-price">₹{product.price}</span>
-          <span className="product-card-original">₹{product.originalPrice}</span>
+          <span className="product-card-price">${product.price}</span>
+          <span className="product-card-original">${product.original_price}</span>
           <span className="product-card-discount">-{product.discount}%</span>
         </div>
         <div className="product-card-rating">
           <span className="product-card-star">★</span>
           <span>{product.rating}</span>
-          <span className="product-card-reviews">({product.reviewCount.toLocaleString()})</span>
+          <span className="product-card-reviews">({product.review_count.toLocaleString()})</span>
         </div>
       </div>
     </motion.div>

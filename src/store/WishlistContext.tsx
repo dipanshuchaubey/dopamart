@@ -3,13 +3,16 @@ import {
   useContext,
   useState,
   useEffect,
+  useCallback,
   type ReactNode
 } from "react"
+import * as api from "../api/client"
 
 interface WishlistContextValue {
   wishlistIds: string[]
-  toggleWishlist: (productId: string) => void
+  toggleWishlist: (productId: string) => Promise<void>
   isInWishlist: (productId: string) => boolean
+  loading: boolean
 }
 
 const WishlistContext = createContext<WishlistContextValue | null>(null)
@@ -21,40 +24,32 @@ export function useWishlist() {
 }
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
-  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
+  const [wishlistIds, setWishlistIds] = useState<string[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const refreshWishlist = useCallback(async () => {
     try {
-      const saved = localStorage.getItem("dopamart-wishlist")
-      if (saved) {
-        const parsed = JSON.parse(saved)
-        if (Array.isArray(parsed)) return parsed
-      }
+      const data = await api.getWishlist()
+      setWishlistIds(data.map(item => item.product_id))
     } catch (e) {
-      console.error("Failed to parse wishlist", e)
+      console.error("Failed to load wishlist", e)
     }
-    return []
-  })
+  }, [])
 
   useEffect(() => {
-    try {
-      localStorage.setItem("dopamart-wishlist", JSON.stringify(wishlistIds))
-    } catch (e) {
-      console.error("Failed to save wishlist", e)
-    }
-  }, [wishlistIds])
+    refreshWishlist().finally(() => setLoading(false))
+  }, [refreshWishlist])
 
-  const toggleWishlist = (productId: string) => {
-    setWishlistIds(prev =>
-      prev.includes(productId)
-        ? prev.filter(id => id !== productId)
-        : [...prev, productId]
-    )
+  const toggleWishlist = async (productId: string) => {
+    await api.toggleWishlist(productId)
+    await refreshWishlist()
   }
 
   const isInWishlist = (productId: string) => wishlistIds.includes(productId)
 
   return (
     <WishlistContext.Provider
-      value={{ wishlistIds, toggleWishlist, isInWishlist }}
+      value={{ wishlistIds, toggleWishlist, isInWishlist, loading }}
     >
       {children}
     </WishlistContext.Provider>

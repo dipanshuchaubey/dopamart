@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import {
@@ -9,7 +9,8 @@ import {
   Share2,
   ArrowRight
 } from "lucide-react"
-import { getProductById } from "../data/products"
+import { getProduct } from "../api/client"
+import type { Product } from "../api/types"
 import { useCart } from "../store/CartContext"
 import { useToast } from "../components/Toast"
 import { useWishlist } from "../store/WishlistContext"
@@ -21,12 +22,29 @@ export default function ProductPage() {
   const { addToCart } = useCart()
   const { showToast } = useToast()
   const { toggleWishlist, isInWishlist } = useWishlist()
-  const product = getProductById(id || "")
 
+  const [product, setProduct] = useState<Product | null>(null)
+  const [loading, setLoading] = useState(true)
   const [selectedColor, setSelectedColor] = useState(0)
   const [selectedSize, setSelectedSize] = useState(0)
   const [added, setAdded] = useState(false)
   const [showConfetti, setShowConfetti] = useState(false)
+
+  useEffect(() => {
+    if (!id) return
+    getProduct(id)
+      .then(setProduct)
+      .catch(console.error)
+      .finally(() => setLoading(false))
+  }, [id])
+
+  if (loading) {
+    return (
+      <div className="page page-no-nav">
+        <p>Loading...</p>
+      </div>
+    )
+  }
 
   if (!product) {
     return (
@@ -36,22 +54,24 @@ export default function ProductPage() {
     )
   }
 
+  const colors = (product.colors as string[]) || []
+  const sizes = (product.sizes as string[]) || []
   const isLiked = isInWishlist(product.id)
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (added) {
       navigate("/cart")
       return
     }
 
-    addToCart(
-      product,
-      product.colors[selectedColor] || "",
-      product.sizes[selectedSize] || ""
+    await addToCart(
+      product.id,
+      colors[selectedColor] || "",
+      sizes[selectedSize] || ""
     )
     setAdded(true)
     setShowConfetti(true)
-    showToast(`${product.name} added to cart! 🎉`)
+    showToast(`${product.name} added to cart!`)
 
     setTimeout(() => setShowConfetti(false), 1500)
   }
@@ -200,15 +220,15 @@ export default function ProductPage() {
             </div>
             <span className="product-rating-text">{product.rating}</span>
             <span className="product-review-count">
-              ({product.reviewCount.toLocaleString()} reviews)
+              ({product.review_count.toLocaleString()} reviews)
             </span>
           </div>
 
           {/* Price */}
           <div className="product-price-row">
-            <span className="product-price">₹{product.price}</span>
+            <span className="product-price">${product.price}</span>
             <span className="product-original-price">
-              ₹{product.originalPrice}
+              ${product.original_price}
             </span>
             <span className="product-discount-badge">
               -{product.discount}% OFF
@@ -217,7 +237,7 @@ export default function ProductPage() {
         </motion.div>
 
         {/* Colors */}
-        {product.colors.length > 0 && (
+        {colors.length > 0 && (
           <motion.div
             className="product-option-section"
             initial={{ opacity: 0, y: 15 }}
@@ -231,7 +251,7 @@ export default function ProductPage() {
           >
             <h3 className="product-option-title">Color</h3>
             <div className="product-option-pills">
-              {product.colors.map((color, i) => (
+              {colors.map((color, i) => (
                 <motion.button
                   key={color}
                   className={`option-pill ${selectedColor === i ? "option-pill--active" : ""}`}
@@ -246,7 +266,7 @@ export default function ProductPage() {
         )}
 
         {/* Sizes */}
-        {product.sizes.length > 1 && (
+        {sizes.length > 1 && (
           <motion.div
             className="product-option-section"
             initial={{ opacity: 0, y: 15 }}
@@ -260,7 +280,7 @@ export default function ProductPage() {
           >
             <h3 className="product-option-title">Size</h3>
             <div className="product-option-pills">
-              {product.sizes.map((size, i) => (
+              {sizes.map((size, i) => (
                 <motion.button
                   key={size}
                   className={`option-pill ${selectedSize === i ? "option-pill--active" : ""}`}
@@ -330,7 +350,7 @@ export default function ProductPage() {
       <div className="product-bottom-cta">
         <div className="product-bottom-price">
           <span className="product-bottom-label">Total Price</span>
-          <span className="product-bottom-amount">₹{product.price}</span>
+          <span className="product-bottom-amount">${product.price}</span>
         </div>
         <motion.button
           className={`product-add-btn ${added ? "product-add-btn--added" : ""}`}
