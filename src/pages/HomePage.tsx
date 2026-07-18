@@ -1,0 +1,167 @@
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { Bell, Search, Zap } from 'lucide-react';
+import { getProductsByCategory } from '../data/products';
+import { categories } from '../data/categories';
+import ProductCard from '../components/ProductCard';
+import SkeletonLoader from '../components/SkeletonLoader';
+import './HomePage.css';
+
+export default function HomePage() {
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [flashTimeLeft, setFlashTimeLeft] = useState(3 * 3600 + 47 * 60 + 23);
+
+  const filteredProducts = getProductsByCategory(activeCategory);
+
+  // Fake loading for realism
+  useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 800);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Flash sale countdown
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setFlashTimeLeft(prev => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const hours = Math.floor(flashTimeLeft / 3600);
+  const minutes = Math.floor((flashTimeLeft % 3600) / 60);
+  const seconds = flashTimeLeft % 60;
+
+  // Re-trigger loading when category changes
+  useEffect(() => {
+    setLoading(true);
+    const timer = setTimeout(() => setLoading(false), 400);
+    return () => clearTimeout(timer);
+  }, [activeCategory]);
+
+  return (
+    <div className="page">
+      {/* Header */}
+      <motion.header
+        className="home-header"
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      >
+        <div className="home-header-left">
+          <h1 className="home-logo">
+            <span className="home-logo-dopa">Dopa</span>
+            <span className="home-logo-mart">Mart</span>
+          </h1>
+          <p className="home-subtitle">Feel the rush ⚡</p>
+        </div>
+        <motion.button className="home-bell" whileTap={{ scale: 0.9 }}>
+          <Bell size={22} />
+          <span className="home-bell-dot" />
+        </motion.button>
+      </motion.header>
+
+      {/* Search Bar */}
+      <motion.div
+        className="home-search"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1, type: 'spring', stiffness: 300, damping: 30 }}
+      >
+        <Search size={18} className="home-search-icon" />
+        <input
+          className="home-search-input"
+          placeholder="Search luxury brands..."
+          readOnly
+        />
+      </motion.div>
+
+      {/* Flash Sale Banner */}
+      <motion.div
+        className="flash-banner"
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: 0.2, type: 'spring', stiffness: 300, damping: 25 }}
+      >
+        <div className="flash-banner-bg" />
+        <div className="flash-banner-content">
+          <div className="flash-banner-left">
+            <div className="flash-badge">
+              <Zap size={12} fill="currentColor" />
+              <span>FLASH SALE</span>
+            </div>
+            <p className="flash-title">Up to 50% Off</p>
+            <p className="flash-subtitle">Premium brands, limited time</p>
+          </div>
+          <div className="flash-timer">
+            <div className="flash-timer-block">
+              <span className="flash-timer-num">{String(hours).padStart(2, '0')}</span>
+              <span className="flash-timer-label">hrs</span>
+            </div>
+            <span className="flash-timer-sep">:</span>
+            <div className="flash-timer-block">
+              <span className="flash-timer-num">{String(minutes).padStart(2, '0')}</span>
+              <span className="flash-timer-label">min</span>
+            </div>
+            <span className="flash-timer-sep">:</span>
+            <div className="flash-timer-block">
+              <motion.span
+                className="flash-timer-num"
+                key={seconds}
+                initial={{ y: -8, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+              >
+                {String(seconds).padStart(2, '0')}
+              </motion.span>
+              <span className="flash-timer-label">sec</span>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Categories */}
+      <div className="home-categories-wrap">
+        <div className="home-categories">
+          {categories.map(cat => (
+            <motion.button
+              key={cat.id}
+              className={`category-pill ${activeCategory === cat.id ? 'category-pill--active' : ''}`}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setActiveCategory(cat.id)}
+            >
+              <span className="category-pill-emoji">{cat.emoji}</span>
+              <span className="category-pill-label">{cat.name}</span>
+              {activeCategory === cat.id && (
+                <motion.div
+                  className="category-pill-bg"
+                  layoutId="category-bg"
+                  transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                />
+              )}
+            </motion.button>
+          ))}
+        </div>
+      </div>
+
+      {/* Section Title */}
+      <div className="home-section-header">
+        <h2 className="home-section-title">
+          {activeCategory === 'all' ? 'Trending Now 🔥' : categories.find(c => c.id === activeCategory)?.name}
+        </h2>
+        <span className="home-section-count">{filteredProducts.length} items</span>
+      </div>
+
+      {/* Product Grid */}
+      {loading ? (
+        <SkeletonLoader count={4} />
+      ) : (
+        <div className="product-grid">
+          {filteredProducts.map((product, index) => (
+            <ProductCard key={product.id} product={product} index={index} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

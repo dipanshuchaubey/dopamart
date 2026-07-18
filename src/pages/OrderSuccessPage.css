@@ -1,0 +1,187 @@
+.success-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: var(--space-10);
+  overflow: hidden;
+  position: relative;
+}
+
+/* Confetti */
+.success-confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.confetti-particle {
+  position: absolute;
+  top: -20px;
+}
+
+/* Checkmark */
+.success-check-container {
+  width: 100px;
+  height: 100px;
+  margin-bottom: var(--space-6);
+}
+
+.success-check-ring {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.success-check-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Title */
+.success-title {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  margin-bottom: var(--space-2);
+  background: var(--gradient-success);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.success-subtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  max-width: 280px;
+  margin-bottom: var(--space-8);
+  line-height: 1.6;
+}
+
+/* Order Card */
+.success-order-card {
+  width: 100%;
+  padding: var(--space-4);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-5);
+}
+
+.success-order-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2) 0;
+}
+
+.success-order-row + .success-order-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.success-order-label {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.success-order-value {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.success-order-id {
+  font-family: var(--font-display);
+  color: var(--color-accent-gold);
+  letter-spacing: 0.05em;
+}
+
+/* Items */
+.success-items {
+  width: 100%;
+  margin-bottom: var(--space-6);
+}
+
+.success-items-title {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.success-items-grid {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.success-item-bubble {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.success-item-emoji {
+  font-size: 1.6rem;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+
+.success-item-qty {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  color: var(--color-text-primary);
+}
+
+/* Continue Button */
+.success-continue-btn {
+  width: 100%;
+  height: 54px;
+  border-radius: var(--radius-lg);
+  background: var(--gradient-gold);
+  color: var(--color-text-inverse);
+  font-size: var(--text-base);
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  transition: filter var(--duration-fast) ease;
+}
+
+.success-continue-btn:active {
+  filter: brightness(0.9);
+}
+
+/* Dopamine message */
+.success-dopamine-msg {
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  font-style: italic;
+}
