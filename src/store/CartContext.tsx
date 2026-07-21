@@ -8,6 +8,7 @@ import {
 } from "react"
 import * as api from "../api/client"
 import type { CartItem as ApiCartItem } from "../api/types"
+import { useAuth } from "./AuthContext"
 
 export type CartItem = ApiCartItem
 
@@ -30,6 +31,7 @@ interface CartContextValue {
 const CartContext = createContext<CartContextValue | null>(null)
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuth()
   const [items, setItems] = useState<CartItem[]>([])
   const [couponApplied, setCouponApplied] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -49,8 +51,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    refreshCart().finally(() => setLoading(false))
-  }, [refreshCart])
+    if (isAuthenticated) {
+      setLoading(true)
+      refreshCart().finally(() => setLoading(false))
+    } else {
+      setItems([])
+      setCouponApplied(false)
+      setLoading(false)
+    }
+  }, [isAuthenticated, refreshCart])
 
   const addToCart = async (productId: string, color: string, size: string) => {
     await api.addToCart(productId, color, size)

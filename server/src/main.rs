@@ -1,10 +1,11 @@
-use axum::{routing::get, routing::post, routing::delete, Router};
+use axum::{routing::get, routing::post, routing::delete, Router, middleware::Next, extract::Request, response::Response};
 use tower_http::cors::{Any, CorsLayer};
 
 mod db;
 mod models;
 mod routes;
 mod state;
+mod auth;
 
 use db::create_pool;
 use state::AppState;
@@ -21,18 +22,15 @@ async fn main() {
     run_migrations(&pool).await;
 
     let state = AppState { pool };
+    let jwks_cache = auth::JwksCache::new();
 
     let cors = CorsLayer::new()
         .allow_origin(Any)
         .allow_methods(Any)
         .allow_headers(Any);
 
-    let app = Router::new()
-        .route("/api/categories", get(routes::products::get_categories))
-        .route("/api/products", get(routes::products::get_products))
-        .route("/api/products/search", get(routes::products::search_products))
-        .route("/api/products/{id}", get(routes::products::get_product))
-        .route("/api/products/category/{category_id}", get(routes::products::get_products_by_category))
+    // Protected routes — require a valid Google JWT
+    let protected_routes = Router::new()
         .route("/api/cart", get(routes::cart::get_cart_items))
         .route("/api/cart", post(routes::cart::add_to_cart))
         .route("/api/cart/{id}", axum::routing::patch(routes::cart::update_quantity))
@@ -43,14 +41,26 @@ async fn main() {
         .route("/api/wishlist/{product_id}", post(routes::wishlist::toggle_wishlist))
         .route("/api/orders", get(routes::orders::get_orders))
         .route("/api/orders", post(routes::orders::place_order))
+        .route_layer(axum::middleware::from_fn(auth::require_auth));
+
+    // Public routes — no auth needed for browsing
+    let app = Router::new()
+        .route("/api/categories", get(routes::products::get_categories))
+        .route("/api/products", get(routes::products::get_products))
+        .route("/api/products/search", get(routes::products::search_products))
+        .route("/api/products/{id}", get(routes::products::get_product))
+        .route("/api/products/category/{category_id}", get(routes::products::get_products_by_category))
+        .merge(protected_routes)
+        .layer(axum::middleware::from_fn(log_request))
         .layer(cors)
+        .layer(axum::Extension(jwks_cache))
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:3001")
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3001")
         .await
         .expect("Failed to bind to port 3001");
 
-    println!("DopaMart server running on http://127.0.0.1:3001");
+    println!("DopaMart server running on http://0.0.0.0:3001");
 
     axum::serve(listener, app)
         .await
@@ -71,4 +81,20 @@ async fn run_migrations(pool: &sqlx::PgPool) {
             }
         }
     }
+}
+
+async fn log_request(req: Request, next: Next) -> Response {
+    let method = req.method().clone();
+    let uri = req.uri().clone();
+    let auth_header = req.headers()
+        .get("authorization")
+        .map(|v| v.to_str().unwrap_or("<invalid>").to_string())
+        .unwrap_or_else(|| "<none>".to_string());
+
+    println!("\n→ {} {}\n  Authorization: {}", method, uri, auth_header);
+
+    let response = next.run(req).await;
+
+    println!("← {} {} → {}", method, uri, response.status());
+    response
 }

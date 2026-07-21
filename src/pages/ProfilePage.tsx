@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Package, Heart, MapPin, CreditCard, HelpCircle, LogOut, ChevronRight, Settings } from 'lucide-react';
 import { useWishlist } from '../store/WishlistContext';
 import { useOrders } from '../store/OrderContext';
+import { useAuth } from '../store/AuthContext';
 import './ProfilePage.css';
 
 const menuItems = [
@@ -18,6 +19,7 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const { wishlistIds } = useWishlist();
   const { orders } = useOrders();
+  const { logout } = useAuth();
 
   return (
     <div className="page">
@@ -92,6 +94,7 @@ export default function ProfilePage() {
         animate={{ opacity: 1 }}
         transition={{ delay: 0.5 }}
         whileTap={{ scale: 0.97 }}
+        onClick={logout}
       >
         <LogOut size={16} />
         <span>Log Out</span>

@@ -7,14 +7,67 @@ import type {
 } from "./types"
 
 const isAndroid = navigator.userAgent.toLowerCase().includes("android");
-const defaultApiBase = isAndroid ? "http://10.0.2.2:3001" : "http://localhost:3001";
+const defaultApiBase = isAndroid ? "http://10.248.209.252:3001" : "http://localhost:3001";
 const API_BASE = import.meta.env.VITE_API_BASE_URL || defaultApiBase;
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+let authToken: string | null = localStorage.getItem('auth_token');
+
+export function setAuthToken(token: string | null) {
+  authToken = token;
+  if (token) {
+    localStorage.setItem('auth_token', token);
+  } else {
+    localStorage.removeItem('auth_token');
+  }
+}
+
+export function getAuthToken(): string | null {
+  return authToken;
+}
+
+async function request<T>(path: string, options?: RequestInit, isRetry = false): Promise<T> {
+  // Always fetch the latest token from storage for each request
+  const currentToken = localStorage.getItem('auth_token');
+  
+  const headers: Record<string, string> = { 
+    "Content-Type": "application/json",
+    ...(options?.headers as Record<string, string> || {})
+  };
+  
+  if (currentToken) {
+    headers["Authorization"] = `Bearer ${currentToken}`;
+  }
+
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...options,
-  })
+    headers, // Ensure headers are added AFTER ...options so they aren't overwritten
+  });
+
+  // Auto token refresh on 401
+  if (res.status === 401 && !isRetry) {
+    try {
+      // @ts-ignore - invoke comes from tauri api
+      const { invoke } = await import('@tauri-apps/api/core');
+      const response: any = await invoke('sign_in_with_google', { silent: true });
+      let token = null;
+      if (typeof response === 'string') {
+        token = response;
+      } else if (response && typeof response.token === 'string') {
+        token = response.token;
+      }
+
+      if (token) {
+        setAuthToken(token);
+        // Retry the request once with the new token
+        return request(path, options, true);
+      }
+    } catch (e) {
+      console.error('Silent token refresh failed:', e);
+      setAuthToken(null);
+      // Let it fall through to throw the error
+    }
+  }
+
   if (!res.ok) {
     throw new Error(`API error: ${res.status} ${res.statusText}`)
   }

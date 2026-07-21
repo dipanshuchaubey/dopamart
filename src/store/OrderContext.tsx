@@ -13,6 +13,7 @@ import {
 } from "@tauri-apps/plugin-notification"
 import * as api from "../api/client"
 import type { Order, CartItem } from "../api/types"
+import { useAuth } from "./AuthContext"
 
 interface OrderContextValue {
   orders: Order[]
@@ -48,6 +49,7 @@ async function fireOrderNotification(orderCode: string, total: number) {
 }
 
 export function OrderProvider({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuth()
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -61,8 +63,14 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    refreshOrders().finally(() => setLoading(false))
-  }, [refreshOrders])
+    if (isAuthenticated) {
+      setLoading(true)
+      refreshOrders().finally(() => setLoading(false))
+    } else {
+      setOrders([])
+      setLoading(false)
+    }
+  }, [isAuthenticated, refreshOrders])
 
   const addOrder = async (items: CartItem[], total: number) => {
     const orderItems = items.map(item => ({

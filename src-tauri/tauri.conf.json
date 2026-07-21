@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Dopamart",
   "version": "0.1.0",
-  "identifier": "com.dipanshu.tauri-app",
+  "identifier": "com.dipanshu.dopamart",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,8 @@
       {
         "title": "tauri-app",
         "width": 800,
-        "height": 600
+        "height": 600,
+        "backgroundColor": "#0a0a0f"
       }
     ],
     "security": {

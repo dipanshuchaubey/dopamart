@@ -1,0 +1,11 @@
+.git
+.gitignore
+node_modules
+target
+dist
+.env
+*.md
+.vscode
+client id*
+public
+icons

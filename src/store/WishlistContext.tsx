@@ -7,6 +7,7 @@ import {
   type ReactNode
 } from "react"
 import * as api from "../api/client"
+import { useAuth } from "./AuthContext"
 
 interface WishlistContextValue {
   wishlistIds: string[]
@@ -24,6 +25,7 @@ export function useWishlist() {
 }
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuth()
   const [wishlistIds, setWishlistIds] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -37,8 +39,14 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    refreshWishlist().finally(() => setLoading(false))
-  }, [refreshWishlist])
+    if (isAuthenticated) {
+      setLoading(true)
+      refreshWishlist().finally(() => setLoading(false))
+    } else {
+      setWishlistIds([])
+      setLoading(false)
+    }
+  }, [isAuthenticated, refreshWishlist])
 
   const toggleWishlist = async (productId: string) => {
     await api.toggleWishlist(productId)

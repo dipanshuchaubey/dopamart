@@ -1,18 +1,20 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, Search, Zap } from 'lucide-react';
-import { getProducts, getCategories } from '../api/client';
+import { Bell, Search, Zap, User } from 'lucide-react';
+import { getProducts, getCategories, setAuthToken, getAuthToken } from '../api/client';
 import type { Product, Category } from '../api/types';
 import ProductCard from '../components/ProductCard';
 import SkeletonLoader from '../components/SkeletonLoader';
+import { invoke } from '@tauri-apps/api/core';
 import './HomePage.css';
 
 export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [loading, setLoading] = useState(true);
-  const [flashTimeLeft, setFlashTimeLeft] = useState(3 * 3600 + 47 * 60 + 23);
+  const [flashTimeLeft, setFlashTimeLeft] = useState(3 * 3600 + 47 * 60);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [isSignedIn, setIsSignedIn] = useState(!!getAuthToken());
 
   useEffect(() => {
     Promise.all([getCategories(), getProducts()])
@@ -41,6 +43,29 @@ export default function HomePage() {
     return () => clearInterval(interval);
   }, []);
 
+  const [signingIn, setSigningIn] = useState(false);
+
+  const handleSignIn = async () => {
+    setSigningIn(true);
+    try {
+      console.log('[Auth] Calling sign_in_with_google...');
+      const token = await invoke<string>('sign_in_with_google', { silent: false });
+      console.log('[Auth] Got token:', token ? token.substring(0, 30) + '...' : 'null');
+      if (token) {
+        setAuthToken(token);
+        setIsSignedIn(true);
+        alert('Sign in successful!');
+      } else {
+        alert('Sign in returned empty token');
+      }
+    } catch (error: any) {
+      console.error('[Auth] Sign in failed:', error);
+      alert('Sign in failed: ' + (error?.message || error));
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
   const hours = Math.floor(flashTimeLeft / 3600);
   const minutes = Math.floor((flashTimeLeft % 3600) / 60);
   const seconds = flashTimeLeft % 60;
@@ -61,10 +86,27 @@ export default function HomePage() {
           </h1>
           <p className="home-subtitle">Feel the rush</p>
         </div>
-        <motion.button className="home-bell" whileTap={{ scale: 0.9 }}>
-          <Bell size={22} />
-          <span className="home-bell-dot" />
-        </motion.button>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          {!isSignedIn ? (
+            <motion.button 
+              className="signin-btn" 
+              whileTap={{ scale: 0.9 }}
+              onClick={handleSignIn}
+              disabled={signingIn}
+              style={{ padding: '6px 12px', background: 'var(--primary)', color: '#fff', borderRadius: '8px', fontSize: '12px', fontWeight: 'bold', opacity: signingIn ? 0.6 : 1 }}
+            >
+              {signingIn ? 'Signing in...' : 'Sign In'}
+            </motion.button>
+          ) : (
+            <motion.div className="user-icon" whileTap={{ scale: 0.9 }}>
+              <User size={22} color="var(--primary)" />
+            </motion.div>
+          )}
+          <motion.button className="home-bell" whileTap={{ scale: 0.9 }}>
+            <Bell size={22} />
+            <span className="home-bell-dot" />
+          </motion.button>
+        </div>
       </motion.header>
 
       {/* Search Bar */}

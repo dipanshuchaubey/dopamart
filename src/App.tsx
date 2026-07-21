@@ -1,5 +1,8 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
+import { useAuth } from './store/AuthContext';
+import SplashPage from './pages/SplashPage';
+import LoginPage from './pages/LoginPage';
 import BottomNav from './components/BottomNav';
 import HomePage from './pages/HomePage';
 import SearchPage from './pages/SearchPage';
@@ -17,6 +20,15 @@ import HelpPage from './pages/HelpPage';
 
 export default function App() {
   const location = useLocation();
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <SplashPage />;
+  }
+
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
 
   return (
     <>
