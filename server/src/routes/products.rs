@@ -20,7 +20,7 @@ pub async fn get_products(
     let rows = sqlx::query_as::<_, Product>(
         r#"SELECT id, name, brand, price::FLOAT8 as price, original_price::FLOAT8 as original_price, discount::FLOAT8 as discount, rating::FLOAT8 as rating,
                   review_count, emoji, gradient, category_id, description,
-                  colors, sizes, badge
+                  colors, sizes, badge, image_url
            FROM products ORDER BY review_count DESC"#,
     )
     .fetch_all(&state.pool)
@@ -38,7 +38,7 @@ pub async fn get_products_by_category(
         sqlx::query_as::<_, Product>(
             r#"SELECT id, name, brand, price::FLOAT8 as price, original_price::FLOAT8 as original_price, discount::FLOAT8 as discount, rating::FLOAT8 as rating,
                       review_count, emoji, gradient, category_id, description,
-                      colors, sizes, badge
+                      colors, sizes, badge, image_url
                FROM products ORDER BY review_count DESC"#,
         )
         .fetch_all(&state.pool)
@@ -47,7 +47,7 @@ pub async fn get_products_by_category(
         sqlx::query_as::<_, Product>(
             r#"SELECT id, name, brand, price::FLOAT8 as price, original_price::FLOAT8 as original_price, discount::FLOAT8 as discount, rating::FLOAT8 as rating,
                       review_count, emoji, gradient, category_id, description,
-                      colors, sizes, badge
+                      colors, sizes, badge, image_url
                FROM products WHERE category_id = $1 ORDER BY review_count DESC"#,
         )
         .bind(&category_id)
@@ -66,7 +66,7 @@ pub async fn get_product(
     let row = sqlx::query_as::<_, Product>(
         r#"SELECT id, name, brand, price::FLOAT8 as price, original_price::FLOAT8 as original_price, discount::FLOAT8 as discount, rating::FLOAT8 as rating,
                   review_count, emoji, gradient, category_id, description,
-                  colors, sizes, badge
+                  colors, sizes, badge, image_url
            FROM products WHERE id = $1"#,
     )
     .bind(&id)
@@ -90,7 +90,7 @@ pub async fn search_products(
     let rows = sqlx::query_as::<_, Product>(
         r#"SELECT id, name, brand, price::FLOAT8 as price, original_price::FLOAT8 as original_price, discount::FLOAT8 as discount, rating::FLOAT8 as rating,
                   review_count, emoji, gradient, category_id, description,
-                  colors, sizes, badge
+                  colors, sizes, badge, image_url
            FROM products
            WHERE LOWER(name) LIKE $1
               OR LOWER(brand) LIKE $1

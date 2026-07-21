@@ -41,6 +41,8 @@ async fn main() {
         .route("/api/wishlist/{product_id}", post(routes::wishlist::toggle_wishlist))
         .route("/api/orders", get(routes::orders::get_orders))
         .route("/api/orders", post(routes::orders::place_order))
+        .route("/api/auth/register", post(routes::users::register_user))
+        .route("/api/me", get(routes::users::get_me))
         .route_layer(axum::middleware::from_fn(auth::require_auth));
 
     // Public routes — no auth needed for browsing
@@ -70,8 +72,12 @@ async fn main() {
 async fn run_migrations(pool: &sqlx::PgPool) {
     let migration_001 = include_str!("../migrations/001_create_tables.sql");
     let migration_002 = include_str!("../migrations/002_seed_data.sql");
+    let migration_003 = include_str!("../migrations/003_create_users_table.sql");
+    let migration_004 = include_str!("../migrations/004_add_user_id_to_tables.sql");
+    let migration_005 = include_str!("../migrations/005_convert_prices_to_inr.sql");
+    let migration_006 = include_str!("../migrations/006_expand_products_with_images.sql");
 
-    for sql in [migration_001, migration_002] {
+    for sql in [migration_001, migration_002, migration_003, migration_004, migration_005, migration_006] {
         for statement in sql.split(';') {
             let stmt = statement.trim();
             if !stmt.is_empty() {

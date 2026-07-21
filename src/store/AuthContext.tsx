@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { setAuthToken, getAuthToken } from '../api/client';
+import { setAuthToken, getAuthToken, registerUser } from '../api/client';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -25,6 +25,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const storedToken = getAuthToken();
         if (storedToken) {
           setIsAuthenticated(true);
+          // Update last_login_at for returning users (fire-and-forget)
+          registerUser().catch(err => console.warn('User registration (stored token):', err));
         } else {
           // Attempt silent login
           try {
@@ -39,6 +41,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             if (token) {
               setAuthToken(token);
               setIsAuthenticated(true);
+              // Register/update user in DB (fire-and-forget — don't block auth)
+              registerUser().catch(err => console.warn('User registration (silent):', err));
             } else {
               setIsAuthenticated(false);
             }
@@ -71,6 +75,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (token) {
         setAuthToken(token);
         setIsAuthenticated(true);
+        // Register/update user in DB (fire-and-forget — don't block login flow)
+        registerUser().catch(err => console.warn('User registration (login):', err));
       } else {
         console.error("Login response did not contain a valid token:", response);
       }

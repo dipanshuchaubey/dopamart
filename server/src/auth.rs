@@ -19,6 +19,7 @@ pub struct Claims {
     pub sub: String,
     pub email: String,
     pub name: Option<String>,
+    pub picture: Option<String>,
     pub exp: usize,
     pub aud: String,
     pub iss: String,
@@ -105,4 +106,22 @@ pub async fn require_auth(
     req.extensions_mut().insert(token_data.claims);
 
     Ok(next.run(req).await)
+}
+
+/// Resolve a Google `sub` (from JWT claims) to the internal database user UUID.
+/// This is a single indexed lookup on `users.google_id`.
+/// Returns 401 if the user hasn't been registered yet.
+pub async fn get_user_id(pool: &sqlx::PgPool, google_id: &str) -> Result<uuid::Uuid, (StatusCode, String)> {
+    let row = sqlx::query_scalar::<_, uuid::Uuid>(
+        "SELECT id FROM users WHERE google_id = $1"
+    )
+    .bind(google_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| {
+        eprintln!("User lookup error: {}", e);
+        (StatusCode::INTERNAL_SERVER_ERROR, "Database error".to_string())
+    })?;
+
+    row.ok_or_else(|| (StatusCode::UNAUTHORIZED, "User not registered".to_string()))
 }

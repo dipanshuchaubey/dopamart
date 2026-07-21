@@ -1,9 +1,12 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Package, Heart, MapPin, CreditCard, HelpCircle, LogOut, ChevronRight, Settings } from 'lucide-react';
 import { useWishlist } from '../store/WishlistContext';
 import { useOrders } from '../store/OrderContext';
 import { useAuth } from '../store/AuthContext';
+import { getMe } from '../api/client';
+import type { UserProfile } from '../api/types';
 import './ProfilePage.css';
 
 const menuItems = [
@@ -20,6 +23,15 @@ export default function ProfilePage() {
   const { wishlistIds } = useWishlist();
   const { orders } = useOrders();
   const { logout } = useAuth();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    getMe()
+      .then(setProfile)
+      .catch(err => console.warn('Failed to load profile:', err));
+  }, []);
+
+  const totalSaved = orders.reduce((acc, order) => acc + Math.round(order.total * 0.15), 0);
 
   return (
     <div className="page">
@@ -41,11 +53,15 @@ export default function ProfilePage() {
         transition={{ delay: 0.1, type: 'spring', stiffness: 300, damping: 25 }}
       >
         <div className="profile-avatar">
-          <span className="profile-avatar-emoji">😎</span>
+          {profile?.picture_url ? (
+            <img src={profile.picture_url} alt="Profile" className="profile-avatar-img" />
+          ) : (
+            <span className="profile-avatar-emoji">😎</span>
+          )}
         </div>
         <div className="profile-user-info">
-          <h2 className="profile-name">Dipanshu Chaubey</h2>
-          <p className="profile-email">dipanshu@dopamart.com</p>
+          <h2 className="profile-name">{profile?.name || 'User'}</h2>
+          <p className="profile-email">{profile?.email || 'signedin@dopamart.com'}</p>
         </div>
         <div className="profile-stats">
           <div className="profile-stat">
@@ -59,7 +75,7 @@ export default function ProfilePage() {
           </div>
           <div className="profile-stat-divider" />
           <div className="profile-stat">
-            <span className="profile-stat-num">₹420</span>
+            <span className="profile-stat-num">₹{totalSaved}</span>
             <span className="profile-stat-label">Saved</span>
           </div>
         </div>

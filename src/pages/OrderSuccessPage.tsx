@@ -147,7 +147,7 @@ export default function OrderSuccessPage() {
           </div>
           <div className="success-order-row">
             <span className="success-order-label">Total Amount</span>
-            <span className="success-order-value">${latestOrder.total.toLocaleString()}</span>
+            <span className="success-order-value">₹{latestOrder.total.toLocaleString()}</span>
           </div>
           <div className="success-order-row">
             <span className="success-order-label">Estimated Delivery</span>

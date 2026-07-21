@@ -39,7 +39,7 @@ async function fireOrderNotification(orderCode: string, total: number) {
     if (granted) {
       sendNotification({
         title: "Order Placed Successfully!",
-        body: `Your order #${orderCode} for $${total.toLocaleString()} is confirmed and being processed.`,
+        body: `Your order #${orderCode} for ₹${total.toLocaleString()} is confirmed and being processed.`,
         icon: "ic_notification"
       })
     }

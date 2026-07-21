@@ -129,13 +129,17 @@ export default function ProductPage() {
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 200, damping: 20 }}
       >
-        <motion.span
-          className="product-hero-emoji"
-          animate={{ y: [0, -6, 0] }}
-          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-        >
-          {product.emoji}
-        </motion.span>
+        {product.image_url ? (
+          <img src={product.image_url} alt={product.name} className="product-hero-img" />
+        ) : (
+          <motion.span
+            className="product-hero-emoji"
+            animate={{ y: [0, -6, 0] }}
+            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+          >
+            {product.emoji}
+          </motion.span>
+        )}
         {product.badge && (
           <span
             className={`product-hero-badge badge-${product.badge.toLowerCase()}`}
@@ -226,9 +230,9 @@ export default function ProductPage() {
 
           {/* Price */}
           <div className="product-price-row">
-            <span className="product-price">${product.price}</span>
+            <span className="product-price">₹{product.price.toLocaleString()}</span>
             <span className="product-original-price">
-              ${product.original_price}
+              ₹{product.original_price.toLocaleString()}
             </span>
             <span className="product-discount-badge">
               -{product.discount}% OFF
@@ -350,7 +354,7 @@ export default function ProductPage() {
       <div className="product-bottom-cta">
         <div className="product-bottom-price">
           <span className="product-bottom-label">Total Price</span>
-          <span className="product-bottom-amount">${product.price}</span>
+          <span className="product-bottom-amount">₹{product.price.toLocaleString()}</span>
         </div>
         <motion.button
           className={`product-add-btn ${added ? "product-add-btn--added" : ""}`}

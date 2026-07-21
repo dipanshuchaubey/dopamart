@@ -20,6 +20,7 @@ interface CartContextValue {
   updateQuantity: (itemId: string, quantity: number) => Promise<void>
   applyCoupon: () => Promise<void>
   clearCart: () => Promise<void>
+  refreshCart: () => Promise<void>
   totalItems: number
   subtotal: number
   savings: number
@@ -107,6 +108,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     updateQuantity,
     applyCoupon,
     clearCart,
+    refreshCart,
     totalItems,
     subtotal,
     savings,

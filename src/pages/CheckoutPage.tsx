@@ -14,7 +14,7 @@ const paymentMethods = [
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, subtotal, savings, couponDiscount, total } = useCart();
+  const { items, subtotal, savings, couponDiscount, total, refreshCart } = useCart();
   const { addOrder } = useOrders();
   const [selectedPayment, setSelectedPayment] = useState('visa');
   const [processing, setProcessing] = useState(false);
@@ -28,6 +28,7 @@ export default function CheckoutPage() {
     setProcessing(true);
     try {
       await addOrder([...items], total);
+      await refreshCart();
       navigate('/order-success');
     } catch (e) {
       console.error("Failed to place order", e);
@@ -163,13 +164,17 @@ export default function CheckoutPage() {
           {items.map(item => (
             <div key={item.id} className="checkout-mini-item">
               <div className="checkout-mini-image" style={{ background: item.gradient }}>
-                <span>{item.emoji}</span>
+                {item.image_url ? (
+                  <img src={item.image_url} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ) : (
+                  <span>{item.emoji}</span>
+                )}
               </div>
               <div className="checkout-mini-info">
                 <p className="checkout-mini-name">{item.name}</p>
                 <p className="checkout-mini-qty">Qty: {item.quantity}</p>
               </div>
-              <span className="checkout-mini-price">${item.price * item.quantity}</span>
+              <span className="checkout-mini-price">₹{(item.price * item.quantity).toLocaleString()}</span>
             </div>
           ))}
         </div>

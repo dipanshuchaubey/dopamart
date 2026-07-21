@@ -1,3 +1,12 @@
+export interface UserProfile {
+  id: string
+  email: string
+  name: string | null
+  picture_url: string | null
+  created_at: string
+  last_login_at: string
+}
+
 export interface Category {
   id: string
   name: string
@@ -20,6 +29,7 @@ export interface Product {
   colors: string[]
   sizes: string[]
   badge?: "NEW" | "HOT" | "LIMITED" | "SALE" | null
+  image_url?: string | null
 }
 
 export interface CartItem {
@@ -35,6 +45,7 @@ export interface CartItem {
   original_price: number
   emoji: string
   gradient: string
+  image_url?: string | null
 }
 
 export interface WishlistItem {
@@ -51,6 +62,7 @@ export interface OrderItemDetail {
   selected_color: string
   selected_size: string
   price_at_purchase: number
+  image_url?: string | null
 }
 
 export interface Order {
@@ -61,3 +73,4 @@ export interface Order {
   created_at: string
   items: OrderItemDetail[]
 }
+

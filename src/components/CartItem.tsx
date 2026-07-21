@@ -11,7 +11,7 @@ interface CartItemProps {
 
 export default function CartItem({ item, index }: CartItemProps) {
   const { updateQuantity, removeFromCart } = useCart();
-  const { id, quantity, selected_color, selected_size, name, brand, price, emoji, gradient } = item;
+  const { id, quantity, selected_color, selected_size, name, brand, price, emoji, gradient, image_url } = item;
 
   return (
     <motion.div
@@ -29,7 +29,11 @@ export default function CartItem({ item, index }: CartItemProps) {
     >
       {/* Product image */}
       <div className="cart-item-image" style={{ background: gradient }}>
-        <span className="cart-item-emoji">{emoji}</span>
+        {image_url ? (
+          <img src={image_url} alt={name} className="cart-item-img" />
+        ) : (
+          <span className="cart-item-emoji">{emoji}</span>
+        )}
       </div>
 
       {/* Info */}
@@ -41,9 +45,9 @@ export default function CartItem({ item, index }: CartItemProps) {
         </p>
         <div className="cart-item-bottom">
           <div className="cart-item-pricing">
-            <span className="cart-item-price">${price * quantity}</span>
+            <span className="cart-item-price">₹{(price * quantity).toLocaleString()}</span>
             {quantity > 1 && (
-              <span className="cart-item-unit">${price} each</span>
+              <span className="cart-item-unit">₹{price.toLocaleString()} each</span>
             )}
           </div>
 

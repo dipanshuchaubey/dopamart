@@ -35,7 +35,11 @@ export default function ProductCard({ product, index }: ProductCardProps) {
         className="product-card-image"
         style={{ background: product.gradient }}
       >
-        <span className="product-card-emoji">{product.emoji}</span>
+        {product.image_url ? (
+          <img src={product.image_url} alt={product.name} className="product-card-img" />
+        ) : (
+          <span className="product-card-emoji">{product.emoji}</span>
+        )}
 
         {product.badge && (
           <span className={`product-card-badge badge-${product.badge.toLowerCase()}`}>
@@ -60,8 +64,8 @@ export default function ProductCard({ product, index }: ProductCardProps) {
         <p className="product-card-brand">{product.brand}</p>
         <h3 className="product-card-name">{product.name}</h3>
         <div className="product-card-pricing">
-          <span className="product-card-price">${product.price}</span>
-          <span className="product-card-original">${product.original_price}</span>
+          <span className="product-card-price">₹{product.price.toLocaleString()}</span>
+          <span className="product-card-original">₹{product.original_price.toLocaleString()}</span>
           <span className="product-card-discount">-{product.discount}%</span>
         </div>
         <div className="product-card-rating">

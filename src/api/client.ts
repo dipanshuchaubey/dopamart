@@ -4,6 +4,7 @@ import type {
   CartItem,
   WishlistItem,
   Order,
+  UserProfile,
 } from "./types"
 
 const isAndroid = navigator.userAgent.toLowerCase().includes("android");
@@ -159,3 +160,20 @@ export async function placeOrder(
     body: JSON.stringify({ items, total }),
   })
 }
+
+/**
+ * Register or re-authenticate the current user on the server.
+ * Sends no user data in the body — the server extracts everything
+ * from the already-verified JWT token in the Authorization header.
+ * For new users, creates a record. For returning users, only updates last_login_at.
+ */
+export async function registerUser(): Promise<UserProfile> {
+  return request("/api/auth/register", {
+    method: "POST",
+  })
+}
+
+export async function getMe(): Promise<UserProfile> {
+  return request("/api/me")
+}
+

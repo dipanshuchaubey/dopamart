@@ -1,5 +1,5 @@
 .cart-page {
-  padding-bottom: var(--space-8) !important;
+  padding-bottom: calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 40px) !important;
 }
 
 /* Header */

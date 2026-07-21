@@ -1,20 +1,28 @@
 use axum::{extract::State, Json};
 use sqlx::Row;
 
+use crate::auth::{Claims, get_user_id};
 use crate::models::{AddToCartRequest, CartItemWithProduct, UpdateQuantityRequest};
 use crate::state::AppState;
 
 pub async fn get_cart_items(
     State(state): State<AppState>,
+    req: axum::extract::Request,
 ) -> Result<Json<Vec<CartItemWithProduct>>, (axum::http::StatusCode, String)> {
+    let claims = req.extensions().get::<Claims>().cloned()
+        .ok_or((axum::http::StatusCode::UNAUTHORIZED, "Missing claims".to_string()))?;
+    let user_id = get_user_id(&state.pool, &claims.sub).await?;
+
     let rows = sqlx::query(
         r#"SELECT ci.id, ci.product_id, ci.quantity, ci.selected_color,
                   ci.selected_size, ci.coupon_applied,
-                  p.name, p.brand, p.price::FLOAT8 as price, p.original_price::FLOAT8 as original_price, p.emoji, p.gradient
+                  p.name, p.brand, p.price::FLOAT8 as price, p.original_price::FLOAT8 as original_price, p.emoji, p.gradient, p.image_url
            FROM cart_items ci
            JOIN products p ON ci.product_id = p.id
+           WHERE ci.user_id = $1
            ORDER BY ci.id"#,
     )
+    .bind(user_id)
     .fetch_all(&state.pool)
     .await
     .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
@@ -34,6 +42,7 @@ pub async fn get_cart_items(
             original_price: row.get("original_price"),
             emoji: row.get("emoji"),
             gradient: row.get("gradient"),
+            image_url: row.get("image_url"),
         })
         .collect();
 
@@ -42,9 +51,22 @@ pub async fn get_cart_items(
 
 pub async fn add_to_cart(
     State(state): State<AppState>,
-    Json(payload): Json<AddToCartRequest>,
+    req: axum::extract::Request,
 ) -> Result<Json<CartItemWithProduct>, (axum::http::StatusCode, String)> {
-    let existing = sqlx::query("SELECT id, quantity FROM cart_items WHERE product_id = $1 AND selected_color = $2 AND selected_size = $3")
+    let claims = req.extensions().get::<Claims>().cloned()
+        .ok_or((axum::http::StatusCode::UNAUTHORIZED, "Missing claims".to_string()))?;
+
+    // Parse the body manually since we already consumed req for claims
+    let body = axum::body::to_bytes(req.into_body(), 1024 * 16)
+        .await
+        .map_err(|e| (axum::http::StatusCode::BAD_REQUEST, e.to_string()))?;
+    let payload: AddToCartRequest = serde_json::from_slice(&body)
+        .map_err(|e| (axum::http::StatusCode::BAD_REQUEST, e.to_string()))?;
+
+    let user_id = get_user_id(&state.pool, &claims.sub).await?;
+
+    let existing = sqlx::query("SELECT id, quantity FROM cart_items WHERE user_id = $1 AND product_id = $2 AND selected_color = $3 AND selected_size = $4")
+        .bind(user_id)
         .bind(&payload.product_id)
         .bind(&payload.selected_color)
         .bind(&payload.selected_size)
@@ -55,16 +77,18 @@ pub async fn add_to_cart(
     if let Some(row) = existing {
         let id: uuid::Uuid = row.get("id");
         let qty: i32 = row.get("quantity");
-        sqlx::query("UPDATE cart_items SET quantity = $1 WHERE id = $2")
+        sqlx::query("UPDATE cart_items SET quantity = $1 WHERE id = $2 AND user_id = $3")
             .bind(qty + 1)
             .bind(id)
+            .bind(user_id)
             .execute(&state.pool)
             .await
             .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     } else {
         sqlx::query(
-            "INSERT INTO cart_items (product_id, quantity, selected_color, selected_size) VALUES ($1, 1, $2, $3)",
+            "INSERT INTO cart_items (user_id, product_id, quantity, selected_color, selected_size) VALUES ($1, $2, 1, $3, $4)",
         )
+        .bind(user_id)
         .bind(&payload.product_id)
         .bind(&payload.selected_color)
         .bind(&payload.selected_size)
@@ -76,11 +100,12 @@ pub async fn add_to_cart(
     let row = sqlx::query(
         r#"SELECT ci.id, ci.product_id, ci.quantity, ci.selected_color,
                   ci.selected_size, ci.coupon_applied,
-                  p.name, p.brand, p.price::FLOAT8 as price, p.original_price::FLOAT8 as original_price, p.emoji, p.gradient
+                  p.name, p.brand, p.price::FLOAT8 as price, p.original_price::FLOAT8 as original_price, p.emoji, p.gradient, p.image_url
            FROM cart_items ci
            JOIN products p ON ci.product_id = p.id
-           WHERE ci.product_id = $1 AND ci.selected_color = $2 AND ci.selected_size = $3"#,
+           WHERE ci.user_id = $1 AND ci.product_id = $2 AND ci.selected_color = $3 AND ci.selected_size = $4"#,
     )
+    .bind(user_id)
     .bind(&payload.product_id)
     .bind(&payload.selected_color)
     .bind(&payload.selected_size)
@@ -101,24 +126,38 @@ pub async fn add_to_cart(
         original_price: row.get("original_price"),
         emoji: row.get("emoji"),
         gradient: row.get("gradient"),
+        image_url: row.get("image_url"),
     }))
 }
 
 pub async fn update_quantity(
     State(state): State<AppState>,
     axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
-    Json(payload): Json<UpdateQuantityRequest>,
+    req: axum::extract::Request,
 ) -> Result<Json<serde_json::Value>, (axum::http::StatusCode, String)> {
+    let claims = req.extensions().get::<Claims>().cloned()
+        .ok_or((axum::http::StatusCode::UNAUTHORIZED, "Missing claims".to_string()))?;
+
+    let body = axum::body::to_bytes(req.into_body(), 1024 * 16)
+        .await
+        .map_err(|e| (axum::http::StatusCode::BAD_REQUEST, e.to_string()))?;
+    let payload: UpdateQuantityRequest = serde_json::from_slice(&body)
+        .map_err(|e| (axum::http::StatusCode::BAD_REQUEST, e.to_string()))?;
+
+    let user_id = get_user_id(&state.pool, &claims.sub).await?;
+
     if payload.quantity <= 0 {
-        sqlx::query("DELETE FROM cart_items WHERE id = $1")
+        sqlx::query("DELETE FROM cart_items WHERE id = $1 AND user_id = $2")
             .bind(id)
+            .bind(user_id)
             .execute(&state.pool)
             .await
             .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     } else {
-        sqlx::query("UPDATE cart_items SET quantity = $1 WHERE id = $2")
+        sqlx::query("UPDATE cart_items SET quantity = $1 WHERE id = $2 AND user_id = $3")
             .bind(payload.quantity)
             .bind(id)
+            .bind(user_id)
             .execute(&state.pool)
             .await
             .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
@@ -130,9 +169,15 @@ pub async fn update_quantity(
 pub async fn remove_from_cart(
     State(state): State<AppState>,
     axum::extract::Path(id): axum::extract::Path<uuid::Uuid>,
+    req: axum::extract::Request,
 ) -> Result<Json<serde_json::Value>, (axum::http::StatusCode, String)> {
-    sqlx::query("DELETE FROM cart_items WHERE id = $1")
+    let claims = req.extensions().get::<Claims>().cloned()
+        .ok_or((axum::http::StatusCode::UNAUTHORIZED, "Missing claims".to_string()))?;
+    let user_id = get_user_id(&state.pool, &claims.sub).await?;
+
+    sqlx::query("DELETE FROM cart_items WHERE id = $1 AND user_id = $2")
         .bind(id)
+        .bind(user_id)
         .execute(&state.pool)
         .await
         .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
@@ -142,8 +187,14 @@ pub async fn remove_from_cart(
 
 pub async fn apply_coupon(
     State(state): State<AppState>,
+    req: axum::extract::Request,
 ) -> Result<Json<serde_json::Value>, (axum::http::StatusCode, String)> {
-    sqlx::query("UPDATE cart_items SET coupon_applied = true")
+    let claims = req.extensions().get::<Claims>().cloned()
+        .ok_or((axum::http::StatusCode::UNAUTHORIZED, "Missing claims".to_string()))?;
+    let user_id = get_user_id(&state.pool, &claims.sub).await?;
+
+    sqlx::query("UPDATE cart_items SET coupon_applied = true WHERE user_id = $1")
+        .bind(user_id)
         .execute(&state.pool)
         .await
         .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
@@ -153,8 +204,14 @@ pub async fn apply_coupon(
 
 pub async fn clear_cart(
     State(state): State<AppState>,
+    req: axum::extract::Request,
 ) -> Result<Json<serde_json::Value>, (axum::http::StatusCode, String)> {
-    sqlx::query("DELETE FROM cart_items")
+    let claims = req.extensions().get::<Claims>().cloned()
+        .ok_or((axum::http::StatusCode::UNAUTHORIZED, "Missing claims".to_string()))?;
+    let user_id = get_user_id(&state.pool, &claims.sub).await?;
+
+    sqlx::query("DELETE FROM cart_items WHERE user_id = $1")
+        .bind(user_id)
         .execute(&state.pool)
         .await
         .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;

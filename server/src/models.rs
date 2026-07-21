@@ -26,6 +26,7 @@ pub struct Product {
     pub colors: serde_json::Value,
     pub sizes: serde_json::Value,
     pub badge: Option<String>,
+    pub image_url: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, FromRow)]
@@ -52,6 +53,7 @@ pub struct CartItemWithProduct {
     pub original_price: f64,
     pub emoji: String,
     pub gradient: String,
+    pub image_url: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, FromRow)]
@@ -100,6 +102,7 @@ pub struct OrderItemDetail {
     pub selected_color: String,
     pub selected_size: String,
     pub price_at_purchase: f64,
+    pub image_url: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -127,4 +130,40 @@ pub struct AddToCartRequest {
 #[derive(Debug, Deserialize)]
 pub struct UpdateQuantityRequest {
     pub quantity: i32,
+}
+
+#[derive(Debug, Serialize, Deserialize, FromRow)]
+pub struct User {
+    pub id: uuid::Uuid,
+    pub google_id: String,
+    pub email: String,
+    pub name: Option<String>,
+    pub picture_url: Option<String>,
+    pub phone: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub last_login_at: DateTime<Utc>,
+}
+
+/// Safe subset of User for API responses — excludes google_id and internal fields
+#[derive(Debug, Serialize)]
+pub struct UserProfile {
+    pub id: uuid::Uuid,
+    pub email: String,
+    pub name: Option<String>,
+    pub picture_url: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub last_login_at: DateTime<Utc>,
+}
+
+impl From<User> for UserProfile {
+    fn from(user: User) -> Self {
+        UserProfile {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            picture_url: user.picture_url,
+            created_at: user.created_at,
+            last_login_at: user.last_login_at,
+        }
+    }
 }

@@ -67,7 +67,7 @@ export default function OrdersPage() {
                 )}
               </div>
 
-              <p style={{ fontSize: '16px', fontWeight: 700, color: '#10b981', marginBottom: '16px' }}>${order.total.toLocaleString()}</p>
+              <p style={{ fontSize: '16px', fontWeight: 700, color: '#10b981', marginBottom: '16px' }}>₹{order.total.toLocaleString()}</p>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: 'var(--color-bg-tertiary)', borderRadius: '8px' }}>
                 {order.status === 'Processing' ? <Clock size={16} color="#f5a623" /> : <CheckCircle2 size={16} color="#10b981" />}
